@@ -3,7 +3,8 @@ const GITHUB_REPO = process.env.GITHUB_REPO!;
 const GITHUB_BRANCH = process.env.GITHUB_BRANCH ?? "main";
 const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
-const REVALIDATION_INTERVAL = 86400; // 24 hours
+// const REVALIDATION_INTERVAL = 86400; // 24 hours
+const REVALIDATION_INTERVAL = 60; // 1 minute
 
 if (!GITHUB_OWNER || !GITHUB_REPO) {
   throw new Error("GITHUB_OWNER and GITHUB_REPO must be set in .env.local");
