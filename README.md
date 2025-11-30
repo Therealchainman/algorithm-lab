@@ -36,29 +36,4 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 
-# algorithm-lab
-A website to showcase algorithm implementations and solutions to problems.
 
-# Notes on development
-
-```sh
-npx create-next-app@latest .
-```
-
-TypeScript: Yes
-
-ESLint: Yes
-
-Tailwind CSS: Yes (nice for basic styling)
-
-src/ directory: Yes
-
-App Router: Yes
-
-Import alias: Yes (default is fine @/*)
-
-# To run locally
-
-```sh
-npm run dev
-```
