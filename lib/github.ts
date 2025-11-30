@@ -9,13 +9,14 @@ if (!GITHUB_OWNER || !GITHUB_REPO) {
   throw new Error("GITHUB_OWNER and GITHUB_REPO must be set in .env.local");
 }
 
-export type PostSummary = {
+// Might remove the slug
+export type MarkdownFileSummary = {
   slug: string;
   title: string;
   path: string;
 };
 
-export type PostDetail = PostSummary & {
+export type MarkdownFile = MarkdownFileSummary & {
   content: string;
 };
 
@@ -38,7 +39,7 @@ async function githubApiJson(path: string) {
   return res.json();
 }
 
-export async function listPosts(): Promise<PostSummary[]> {
+export async function listMarkdownFiles(): Promise<MarkdownFileSummary[]> {
   // Get the full tree of the branch, then filter .md files
   const data = await githubApiJson(
     `/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/${GITHUB_BRANCH}?recursive=1`
@@ -51,11 +52,12 @@ export async function listPosts(): Promise<PostSummary[]> {
   );
 
   // Map file path to slug and human readable title
-  const posts: PostSummary[] = mdFiles.map((item) => {
+  const files: MarkdownFileSummary[] = mdFiles.map((item) => {
     const filename = item.path.split("/").pop()!;
     const slug = filename.replace(/\.md$/, "");
     const title = slug
       .replace(/-/g, " ")
+      .replace(/_/g, " ")
       .replace(/\b\w/g, (c) => c.toUpperCase()); // "two-sum" → "Two Sum"
 
     return {
@@ -65,15 +67,12 @@ export async function listPosts(): Promise<PostSummary[]> {
     };
   });
 
-  return posts;
+  return files;
 }
 
-export async function getPost(slug: string): Promise<PostDetail | null> {
-  const posts = await listPosts();
-  // slug has to be unique
-  // probably going to have to change this to what will be unique, the path?. 
-  const meta = posts.find((p) => p.slug === slug);
-  // console.log("getPost: found meta", JSON.stringify(posts, null, 2));
+export async function getMarkdown(path: string): Promise<MarkdownFile | null> {
+  const markdownFiles = await listMarkdownFiles();
+  const meta = markdownFiles.find((p) => p.path === path);
   if (!meta) return null;
 
   // Fetch raw markdown content from GitHub
@@ -94,7 +93,7 @@ export async function getPost(slug: string): Promise<PostDetail | null> {
 
   const content = await res.text();
 
-  console.log("getPost: ", JSON.stringify({ meta, content }, null, 2));
+  console.log("getMarkdown: ", JSON.stringify({ meta, content }, null, 2));
 
   return { ...meta, content };
 }

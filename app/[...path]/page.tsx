@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { getPost } from "@/lib/github";
 import Markdown from "react-markdown";
 import remarkMath from "remark-math";
 import remarkBreaks from "remark-breaks";
@@ -9,16 +8,17 @@ import CopyablePre from "@/components/CopyablePre";
 
 import "katex/dist/katex.min.css"; // import KaTeX styles
 import "highlight.js/styles/github-dark.css"; // choose any highlight.js theme
+import { getMarkdown } from "@/lib/github";
 
 
 type Props = {
-  params: { slug: string };
+  params: { path: string[] };
 };
 
 export default async function MarkdownPage({ params }: Props) {
-  const { slug } = await params; 
-  const post = await getPost(slug);
-  if (!post) notFound();
+  const { path } = await params; 
+  const markdown = await getMarkdown(path.join("/"));
+  if (!markdown) notFound();
 
   return (
     <main className="min-h-screen w-full px-4 md:px-8 py-8">
@@ -33,7 +33,7 @@ export default async function MarkdownPage({ params }: Props) {
           }}
           // optional: if you are using Tailwind Typography
           // className="prose max-w-none"
-        >{post.content}</Markdown>
+        >{markdown.content}</Markdown>
       </article>
     </main>
   );
