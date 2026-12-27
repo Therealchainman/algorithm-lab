@@ -1,3 +1,6 @@
+import { cache } from "react";
+import { buildTree, repositoryHref } from "./tree";
+
 const GITHUB_OWNER = process.env.GITHUB_OWNER!;
 const GITHUB_REPO = process.env.GITHUB_REPO!;
 const GITHUB_BRANCH = process.env.GITHUB_BRANCH ?? "main";
@@ -5,6 +8,7 @@ const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
 // const REVALIDATION_INTERVAL = 86400; // 24 hours
 const REVALIDATION_INTERVAL = 60; // 1 minute
+const MARKDOWN_EXTENSION = /\.(md|markdown)$/i;
 
 if (!GITHUB_OWNER || !GITHUB_REPO) {
   throw new Error("GITHUB_OWNER and GITHUB_REPO must be set in .env.local");
@@ -40,22 +44,22 @@ async function githubApiJson(path: string) {
   return res.json();
 }
 
-export async function listMarkdownFiles(): Promise<MarkdownFileSummary[]> {
-  // Get the full tree of the branch, then filter .md files
+const getRepositoryContents = cache(async () => {
   const data = await githubApiJson(
     `/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/${GITHUB_BRANCH}?recursive=1`
   );
 
   const tree = data.tree as { path: string; type: string }[];
+  const directories = tree.filter((item) => item.type === "tree").map((item) => item.path);
 
   const mdFiles = tree.filter(
-    (item) => item.type === "blob" && item.path.endsWith(".md")
+    (item) => item.type === "blob" && MARKDOWN_EXTENSION.test(item.path)
   );
 
   // Map file path to slug and human readable title
   const files: MarkdownFileSummary[] = mdFiles.map((item) => {
     const filename = item.path.split("/").pop()!;
-    const slug = filename.replace(/\.md$/, "");
+    const slug = filename.replace(MARKDOWN_EXTENSION, "");
     const title = slug
       .replace(/-/g, " ")
       .replace(/_/g, " ")
@@ -68,8 +72,18 @@ export async function listMarkdownFiles(): Promise<MarkdownFileSummary[]> {
     };
   });
 
+  return { directories, files };
+});
+
+export async function listMarkdownFiles(): Promise<MarkdownFileSummary[]> {
+  const { files } = await getRepositoryContents();
   return files;
 }
+
+export const getRepositoryTree = cache(async () => {
+  const { directories, files } = await getRepositoryContents();
+  return buildTree(files, directories);
+});
 
 export async function getMarkdown(path: string): Promise<MarkdownFile | null> {
   const markdownFiles = await listMarkdownFiles();
@@ -78,7 +92,7 @@ export async function getMarkdown(path: string): Promise<MarkdownFile | null> {
 
   // Fetch raw markdown content from GitHub
   const res = await fetch(
-    `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}/${meta.path}`,
+    `https://raw.githubusercontent.com/${GITHUB_OWNER}/${GITHUB_REPO}/${GITHUB_BRANCH}${repositoryHref(meta.path)}`,
     {
       headers: {
         ...(GITHUB_TOKEN ? { Authorization: `Bearer ${GITHUB_TOKEN}` } : {}),

@@ -13,8 +13,9 @@
 }
 
 :root {
-  --background: #232323;
-  --foreground: #afaeae;
+  color-scheme: dark;
+  --background: #121212;
+  --foreground: #d4d4d4;
 }
 
 @theme inline {
@@ -24,17 +25,52 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #232323;
-    --foreground: #afaeae;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+.repository-icon {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: 18px;
+}
+
+.repository-icon--folder {
+  height: 12px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: #a3a3a3;
+}
+
+.repository-icon--folder::before {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  width: 8px;
+  height: 5px;
+  border-radius: 2px 3px 0 0;
+  background: inherit;
+  content: "";
+}
+
+.repository-icon--file {
+  width: 14px;
+  height: 17px;
+  margin-inline: 2px;
+  border: 1.5px solid #d4d4d4;
+  border-radius: 2px;
+}
+
+.repository-icon--file::before {
+  position: absolute;
+  top: 4px;
+  inset-inline: 2px;
+  height: 4px;
+  border-block: 1px solid #d4d4d4;
+  content: "";
 }
 
 .prose pre {
@@ -51,7 +87,7 @@ body {
 
 /* optional: inline code style */
 .prose code:not(pre code) {
-  background-color: rgba(15, 23, 42, 0.9);
+  background-color: #262626;
   padding: 0.1rem 0.25rem;
   border-radius: 0.25rem;
 }

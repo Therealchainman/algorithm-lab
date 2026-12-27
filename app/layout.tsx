@@ -26,9 +26,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased h-screen overflow-hidden flex`}
+        className={`${geistSans.variable} ${geistMono.variable} flex min-h-dvh antialiased`}
       >
-        <div className="flex-1 h-full overflow-y-auto">
+        <div className="min-w-0 flex-1">
           {children}
         </div>
         <Sidebar />

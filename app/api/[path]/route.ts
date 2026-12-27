@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { getMarkdown } from "@/lib/github";
 
 type Params = {
-  params: { path: string };
+  params: Promise<{ path: string }>;
 };
 
 export async function GET(_req: Request, { params }: Params) {
   try {
-    const markdown = await getMarkdown(params.path);
+    const { path } = await params;
+    const markdown = await getMarkdown(path);
     if (!markdown) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }

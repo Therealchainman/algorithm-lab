@@ -1,43 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { TreeNode } from "@/lib/tree";
+import { repositoryHref, type TreeNode } from "@/lib/tree";
 
-const ChevronRight = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <polyline points="9 18 15 12 9 6" />
-  </svg>
-);
-
-const ChevronDown = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <polyline points="6 9 12 15 18 9" />
-  </svg>
-);
-
-const FileNode = ({
+function FileNode({
   node,
   depth,
   pathname,
@@ -49,41 +17,32 @@ const FileNode = ({
   pathname: string;
   expandedFolders: Set<string>;
   toggleFolder: (path: string) => void;
-}) => {
-  const isFolder = node.type === "folder";
-  // Construct a unique ID for the folder based on its name and depth/parentage if needed.
-  // For simplicity here we use name, but in a real app we might want full path for folders too.
-  // Since we don't store folder paths, we can just use the node name or pass down a parent path.
-  // Let's assume node names are unique enough for this UI state or we'd need to reconstruct folder path.
-  // To be safe, let's just use the node object reference or name for now.
-  const folderId = node.name + depth; 
-  
-  const isExpanded = expandedFolders.has(folderId);
-  
-  // Check if active. 
-  // Note: pathname usually starts with /, node.path might not.
-  const isActiveFile = node.type === "file" && pathname === `/${node.path}`;
+}) {
+  const href = repositoryHref(node.path);
+  const isCurrent = pathname === href;
+  const paddingLeft = depth * 12 + 8;
+  const rowColor = isCurrent ? "bg-neutral-800 font-medium text-white" : "text-neutral-300 hover:bg-white/5";
 
-  if (isFolder) {
+  if (node.type === "folder") {
+    const isExpanded = expandedFolders.has(node.path);
+
     return (
       <li>
-        <div
-          className="flex items-center cursor-pointer py-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded select-none"
-          style={{ paddingLeft: `${depth * 12 + 8}px` }}
-          onClick={() => toggleFolder(folderId)}
+        <button
+          type="button"
+          aria-expanded={isExpanded}
+          onClick={() => toggleFolder(node.path)}
+          className={`flex w-full cursor-pointer items-center gap-2 rounded py-1.5 pr-2 text-left text-sm ${rowColor}`}
+          style={{ paddingLeft }}
         >
-          <span className="text-gray-400 mr-1">
-            {isExpanded ? <ChevronDown /> : <ChevronRight />}
-          </span>
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {node.name}
-          </span>
-        </div>
+          <span aria-hidden="true" className={`size-1.5 shrink-0 border-t border-r border-neutral-400 ${isExpanded ? "-translate-y-0.5 rotate-[135deg]" : "rotate-45"}`} />
+          <span className="min-w-0 break-words">{node.name}</span>
+        </button>
         {isExpanded && (
-          <ul className="space-y-0.5">
+          <ul>
             {node.children.map((child) => (
               <FileNode
-                key={child.name}
+                key={child.path}
                 node={child}
                 depth={depth + 1}
                 pathname={pathname}
@@ -100,72 +59,60 @@ const FileNode = ({
   return (
     <li>
       <Link
-        href={`/${node.path}`}
-        className={`block py-1 pr-4 text-sm transition-colors rounded ${
-          isActiveFile
-            ? "text-purple-600 dark:text-purple-400 font-bold bg-purple-50 dark:bg-purple-900/20"
-            : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200"
-        }`}
-        style={{ paddingLeft: `${depth * 12 + 24}px` }}
+        href={href}
+        aria-current={isCurrent ? "page" : undefined}
+        className={`block rounded py-1.5 pr-2 text-sm break-words ${rowColor}`}
+        style={{ paddingLeft: paddingLeft + 14 }}
       >
         {node.title || node.name}
       </Link>
     </li>
   );
-};
+}
+
+function activeFolders(tree: TreeNode[], pathname: string): string[] {
+  for (const node of tree) {
+    if (node.type !== "folder") continue;
+    const href = repositoryHref(node.path);
+    if (pathname === href || pathname.startsWith(`${href}/`)) {
+      return [node.path, ...activeFolders(node.children, pathname)];
+    }
+  }
+  return [];
+}
 
 export default function FileTree({ tree }: { tree: TreeNode[] }) {
   const pathname = usePathname();
-  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [navigation, setNavigation] = useState(() => ({
+    pathname,
+    expandedFolders: new Set(activeFolders(tree, pathname)),
+  }));
 
-  // Helper to find path to active file and expand parents
-  useEffect(() => {
-    const newExpanded = new Set<string>();
-    
-    const findAndExpand = (nodes: TreeNode[], currentDepth: number): boolean => {
-      let found = false;
-      for (const node of nodes) {
-        if (node.type === "file") {
-          if (pathname === `/${node.path}`) {
-            found = true;
-          }
-        } else {
-          const childFound = findAndExpand(node.children, currentDepth + 1);
-          if (childFound) {
-            newExpanded.add(node.name + currentDepth);
-            found = true;
-          }
-        }
-      }
-      return found;
-    };
-
-    findAndExpand(tree, 0);
-    setExpandedFolders((prev) => {
-      const next = new Set(prev);
-      newExpanded.forEach(id => next.add(id));
-      return next;
+  if (navigation.pathname !== pathname) {
+    setNavigation({
+      pathname,
+      expandedFolders: new Set([...navigation.expandedFolders, ...activeFolders(tree, pathname)]),
     });
-  }, [pathname, tree]);
+  }
 
-  const toggleFolder = (id: string) => {
-    setExpandedFolders((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
+  function toggleFolder(path: string) {
+    setNavigation((previous) => {
+      const expandedFolders = new Set(previous.expandedFolders);
+      if (expandedFolders.has(path)) expandedFolders.delete(path);
+      else expandedFolders.add(path);
+      return { ...previous, expandedFolders };
     });
-  };
+  }
 
   return (
-    <ul className="space-y-0.5">
+    <ul>
       {tree.map((node) => (
         <FileNode
-          key={node.name}
+          key={node.path}
           node={node}
           depth={0}
           pathname={pathname}
-          expandedFolders={expandedFolders}
+          expandedFolders={navigation.expandedFolders}
           toggleFolder={toggleFolder}
         />
       ))}

@@ -1,7 +1,9 @@
 "use client";
-import { useState, useRef } from "react";
+import { useState, useRef, type ComponentPropsWithoutRef } from "react";
+import type { ExtraProps } from "react-markdown";
 
-export default function CopyablePre({ children, node, ...props }: any) {
+export default function CopyablePre({ children, ...props }: ComponentPropsWithoutRef<"pre"> & ExtraProps) {
+  delete props.node;
   const [copied, setCopied] = useState(false);
   const preRef = useRef<HTMLPreElement>(null);
 
@@ -19,7 +21,7 @@ export default function CopyablePre({ children, node, ...props }: any) {
       <div className="absolute right-2 top-2 flex flex-row-reverse items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-10">
         <button
           onClick={handleCopy}
-          className="peer p-2 rounded-md bg-gray-700 hover:bg-gray-600 text-white transition-colors shadow-sm"
+          className="peer p-2 rounded-md bg-neutral-700 hover:bg-neutral-600 text-white transition-colors shadow-sm"
           aria-label="Copy code"
         >
           {copied ? (
@@ -55,7 +57,7 @@ export default function CopyablePre({ children, node, ...props }: any) {
         </button>
 
         <span
-          className={`px-2 py-1 bg-gray-800 text-white text-xs rounded shadow-sm transition-opacity duration-200 pointer-events-none whitespace-nowrap ${
+          className={`px-2 py-1 bg-neutral-800 text-white text-xs rounded shadow-sm transition-opacity duration-200 pointer-events-none whitespace-nowrap ${
             copied ? "opacity-100" : "opacity-0 peer-hover:opacity-100"
           }`}
         >
