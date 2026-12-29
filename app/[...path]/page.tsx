@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Markdown from "react-markdown";
 import remarkMath from "remark-math";
 import remarkBreaks from "remark-breaks";
+import remarkGfm from "remark-gfm";
 import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
 import CopyablePre from "@/components/CopyablePre";
@@ -30,8 +31,8 @@ export default async function RepositoryPage({ params }: { params: Promise<{ pat
       </div>
       <article className="prose max-w-none w-full">
         <Markdown
-          // parse $...$ and $$...$$ as math
-          remarkPlugins={[remarkMath, remarkBreaks]}
+          // GFM (tables, strikethrough, task lists) + $...$ / $$...$$ math
+          remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]}
           // render parsed math nodes with KaTeX
           rehypePlugins={[rehypeKatex, rehypeHighlight]}
           components={{

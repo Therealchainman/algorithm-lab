@@ -91,3 +91,27 @@ body {
   padding: 0.1rem 0.25rem;
   border-radius: 0.25rem;
 }
+
+/* GFM tables */
+.prose table {
+  border-collapse: collapse;
+  margin-block: 1rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.prose th,
+.prose td {
+  border: 1px solid #3a3a3a;
+  padding: 0.4rem 0.75rem;
+  text-align: left;
+}
+
+.prose thead th {
+  background-color: #262626;
+  font-weight: 600;
+}
+
+.prose tbody tr:nth-child(even) {
+  background-color: #1c1c1c;
+}
